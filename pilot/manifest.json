@@ -1,0 +1,465 @@
+{
+  "version": 1,
+  "selection": "Ascending SQLite episode id; audio and valid positive feed duration; exclude active batch episodes at snapshot",
+  "created_utc": "2026-12-16T02:12:59.549703+00:00",
+  "excluded_active_ids": [
+    1
+  ],
+  "model": "gpt-transcribe",
+  "rate_usd_per_minute": "0.0045",
+  "chunk_seconds": 30,
+  "total_seconds": 212155,
+  "estimated_usd": "15.91162500000000000000000000",
+  "episodes": [
+    {
+      "id": 2,
+      "guid": "05881ca5-5504-4e01-8797-622ac735e78c",
+      "title": "ANTIC Interview 469 - Pawel Grabarczyk, At the End of the Rainbow",
+      "duration": "52:43",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_469_Pawel_Grabarczyk_At_the_End_of_the_Rainbow.mp3?dest-id=146000",
+      "seconds": 3163,
+      "estimated_usd": "0.2372250000000000000000000000"
+    },
+    {
+      "id": 3,
+      "guid": "8fabad78-3ac6-4eaf-a65d-bc92fb97fc64",
+      "title": "ANTIC Episode 132 - AI Non Grata, Part 2",
+      "duration": "01:30:44",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/132ANTIC_2026_11_AI_Non_Grata.mp3?dest-id=146000",
+      "seconds": 5444,
+      "estimated_usd": "0.4083000000000000000000000000"
+    },
+    {
+      "id": 4,
+      "guid": "7efccb4e-f209-402e-bdda-2b3cf0d48f9f",
+      "title": "ANTIC Interview 468 - Greg Hogg, Games Computers Play",
+      "duration": "01:54:48",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_468_Greg_Hogg_Games_Computers_Play.mp3?dest-id=146000",
+      "seconds": 6888,
+      "estimated_usd": "0.51660"
+    },
+    {
+      "id": 5,
+      "guid": "e17f7e22-4c3c-4a31-9643-7bb58b5edc71",
+      "title": "ANTIC Interview 467 - Stephen Jones, Interim Computer Museum",
+      "duration": "53:37",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/stephen_jones.mp3?dest-id=146000",
+      "seconds": 3217,
+      "estimated_usd": "0.2412750000000000000000000000"
+    },
+    {
+      "id": 6,
+      "guid": "dd381745-dff3-429d-85d1-be8174a01e27",
+      "title": "ANTIC Episode 131 - Brad's 30K Brain",
+      "duration": "01:55:06",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/131ANTIC_2026_10_Brads_30K_Brain.mp3?dest-id=146000",
+      "seconds": 6906,
+      "estimated_usd": "0.51795"
+    },
+    {
+      "id": 7,
+      "guid": "691a7fe6-7069-4236-b30d-179c7e97ac22",
+      "title": "ANTIC Interview 466 - John Victor, Program Design Inc.",
+      "duration": "40:36",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_466_John_Victor_Program_Design_Inc.mp3?dest-id=146000",
+      "seconds": 2436,
+      "estimated_usd": "0.18270"
+    },
+    {
+      "id": 8,
+      "guid": "b305d248-1f36-41fb-bb53-8ba64b60125e",
+      "title": "ANTIC Interview 465 - Vince Wu, The Learning Phone (Atari PLATO Terminal)",
+      "duration": "01:19:30",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_465_-__Vince_Wu_The_Learning_Phone_Atari_PLATO_Terminal.mp3?dest-id=146000",
+      "seconds": 4770,
+      "estimated_usd": "0.35775"
+    },
+    {
+      "id": 9,
+      "guid": "3ceffb0e-51c6-4dc9-a73e-126afc957129",
+      "title": "ANTIC Interview 464 - Walt Klappert, Atari Advanced Development Group",
+      "duration": "01:25:54",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_464_Walt_Klappert_Atari_Advanced_Development_Group.mp3?dest-id=146000",
+      "seconds": 5154,
+      "estimated_usd": "0.38655"
+    },
+    {
+      "id": 10,
+      "guid": "8364a9a7-8fdb-40cd-afd1-e10e8e48f6b5",
+      "title": "ANTIC Episode 130 - The Tongue-Twister Episode",
+      "duration": "01:37:09",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/130ANTIC_2026_09_The_Tongue-Twister_Episode.mp3?dest-id=146000",
+      "seconds": 5829,
+      "estimated_usd": "0.437175"
+    },
+    {
+      "id": 11,
+      "guid": "b9e68ff9-924a-45bb-a2c8-867e75cc996f",
+      "title": "ANTIC Interview 463 - Steve Bryson, game programmer",
+      "duration": "49:39",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_463_Steve_Bryson_game_programmer.mp3?dest-id=146000",
+      "seconds": 2979,
+      "estimated_usd": "0.223425"
+    },
+    {
+      "id": 12,
+      "guid": "900ff24c-ab16-4ab4-93f1-e872deede348",
+      "title": "ANTIC Interview 462 - Bob Fraser, APX Insomnia, Supersort, De Re Atari",
+      "duration": "25:09",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_462_Bob_Fraser_APX_Insomnia_Supersort_De_Re_Atari.mp3?dest-id=146000",
+      "seconds": 1509,
+      "estimated_usd": "0.113175"
+    },
+    {
+      "id": 13,
+      "guid": "3cb28ce7-d1d4-464e-83d1-59d8ced0ac93",
+      "title": "ANTIC Interview 461 - James W. Burley, APX Data Base/Report System",
+      "duration": "25:15",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_461_James_W_Burley_APX_DataBase_Report_System.mp3?dest-id=146000",
+      "seconds": 1515,
+      "estimated_usd": "0.113625"
+    },
+    {
+      "id": 14,
+      "guid": "e8660185-cd6f-45ee-820a-7618dd5cad84",
+      "title": "ANTIC Interview 460 - Tim Jenkins, Cheating at Roulette",
+      "duration": "28:39",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_460_Tim_Jenkins_Cheating_at_Roulette.mp3?dest-id=146000",
+      "seconds": 1719,
+      "estimated_usd": "0.128925"
+    },
+    {
+      "id": 15,
+      "guid": "d9e608ec-7298-4e2b-a6a3-3b245d1d2985",
+      "title": "ANTIC Interview 459 - Mike Lorenzen: Atari Program-Text Editor, Pitfall II",
+      "duration": "02:28:27",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_459_Mike_Lorenzen_Atari_Program-Text_Editor_Pitfall_II.mp3?dest-id=146000",
+      "seconds": 8907,
+      "estimated_usd": "0.668025"
+    },
+    {
+      "id": 16,
+      "guid": "ffab3003-e162-4c2a-9cb5-5ebb8d7431b0",
+      "title": "ANTIC Episode 129 - SDX and FNSlots",
+      "duration": "01:43:05",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/129ANTIC_2026_06_SDX_and_FNSlots.mp3?dest-id=146000",
+      "seconds": 6185,
+      "estimated_usd": "0.4638749999999999999999999998"
+    },
+    {
+      "id": 17,
+      "guid": "3b38127e-4dce-4fd4-9433-76e69c3d1125",
+      "title": "ANTIC Interview 458 - Allan Bushman, Atari archivist",
+      "duration": "37:04",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_458_Allan_Bushman_Atari_archivist.mp3?dest-id=146000",
+      "seconds": 2224,
+      "estimated_usd": "0.1668000000000000000000000000"
+    },
+    {
+      "id": 18,
+      "guid": "507d425f-f7bb-401c-b814-fe7f0fb10398",
+      "title": "ANTIC Interview 457 - Atari at the Science Fair: Lisa Link Melville, Weather Prediction",
+      "duration": "21:40",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_457_Atari_at_the_Science_Fair_Lisa_Link_Melville_Weather_Prediction.mp3?dest-id=146000",
+      "seconds": 1300,
+      "estimated_usd": "0.09750000000000000000000000002"
+    },
+    {
+      "id": 19,
+      "guid": "4de15796-d973-4c6b-9ca9-ace811e2721a",
+      "title": "ANTIC Episode 128 - Stepping in a Pile of 800XLs",
+      "duration": "02:00:33",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/128ANTIC_2026_05_Stepping_in_a_Pile_of_800XLs.mp3?dest-id=146000",
+      "seconds": 7233,
+      "estimated_usd": "0.542475"
+    },
+    {
+      "id": 20,
+      "guid": "4d445ea5-f1a0-4661-9ca5-8fde6e32b49f",
+      "title": "ANTIC Episode 127 - Brad's 76K Brain",
+      "duration": "01:28:14",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/127ANTIC_2026_04_Brads_76K_Brain.mp3?dest-id=146000",
+      "seconds": 5294,
+      "estimated_usd": "0.3970500000000000000000000000"
+    },
+    {
+      "id": 21,
+      "guid": "56045041-d031-4d09-b0af-02657f5d9733",
+      "title": "ANTIC Episode 126 - All Atari All the Time",
+      "duration": "01:39:56",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/126ANTIC_2026_03_All_Atari_All_the_Time.mp3?dest-id=146000",
+      "seconds": 5996,
+      "estimated_usd": "0.4497000000000000000000000000"
+    },
+    {
+      "id": 22,
+      "guid": "34bea926-0c31-4cb6-b299-66b706766b4b",
+      "title": "ANTIC Episode 125 - Combining SQL with Fun (and Poo)",
+      "duration": "01:38:33",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/125ANTIC_2026_02_Combining_SQL_with_Fun_and_Poo.mp3?dest-id=146000",
+      "seconds": 5913,
+      "estimated_usd": "0.443475"
+    },
+    {
+      "id": 23,
+      "guid": "838546c3-bf08-427b-a183-d8e29c62c27a",
+      "title": "ANTIC Episode 124 - Atari 8-bit - The Computer of Love",
+      "duration": "01:46:06",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/124ANTIC_2026_01_Atari_8-bit_The_Computer_of_Love.mp3?dest-id=146000",
+      "seconds": 6366,
+      "estimated_usd": "0.47745"
+    },
+    {
+      "id": 24,
+      "guid": "a48e94de-da8e-406e-ab23-9c3536a7ceca",
+      "title": "ANTIC Episode 123 - Steampunk Atari",
+      "duration": "01:31:35",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/123ANTIC_2025_12_Steampunk_Atari.mp3?dest-id=146000",
+      "seconds": 5495,
+      "estimated_usd": "0.4121250000000000000000000000"
+    },
+    {
+      "id": 25,
+      "guid": "00f9411f-cea6-4a69-b3f4-1ad8fcdd7b16",
+      "title": "ANTIC Episode 122 - Atypical Kay",
+      "duration": "01:24:49",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/122ANTIC_2025_10_Atypical_Kay.mp3?dest-id=146000",
+      "seconds": 5089,
+      "estimated_usd": "0.3816750000000000000000000000"
+    },
+    {
+      "id": 26,
+      "guid": "f6cb442b-fd1b-4646-868d-4e1d58d4fc25",
+      "title": "ANTIC Episode 121 - Dongle Disaster",
+      "duration": "01:23:08",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/121ANTIC_2025_09_Dongle_Disaster.mp3?dest-id=146000",
+      "seconds": 4988,
+      "estimated_usd": "0.3741000000000000000000000000"
+    },
+    {
+      "id": 27,
+      "guid": "9d771280-1748-47c2-a871-4a14df189bd7",
+      "title": "ANTIC Episode 120 - AI Non Grata",
+      "duration": "01:25:30",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/120ANTIC_2025_08_AI_Non_Grata.mp3?dest-id=146000",
+      "seconds": 5130,
+      "estimated_usd": "0.38475"
+    },
+    {
+      "id": 28,
+      "guid": "e2c55277-b484-431e-8f1e-2889d94384e9",
+      "title": "ANTIC Episode 119 - Special Guest Joe Decuir",
+      "duration": "01:38:42",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/119ANTIC_2025_07_Special_Guest_Joe_Decuir.mp3?dest-id=146000",
+      "seconds": 5922,
+      "estimated_usd": "0.44415"
+    },
+    {
+      "id": 29,
+      "guid": "87e9aeb6-47c0-4235-8c93-6f6b47f71877",
+      "title": "ANTIC Episode 118 - Trigger Warning",
+      "duration": "01:28:12",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/118ANTIC_2025_06_Trigger_Warning.mp3?dest-id=146000",
+      "seconds": 5292,
+      "estimated_usd": "0.39690"
+    },
+    {
+      "id": 30,
+      "guid": "840e3b0b-a63d-44d6-8115-a2a9745f6be2",
+      "title": "ANTIC Episode 117 - A Kiss on the Forehead",
+      "duration": "01:01:36",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/117ANTIC_2025_06_A_Kiss_on_the_Forehead.mp3?dest-id=146000",
+      "seconds": 3696,
+      "estimated_usd": "0.27720"
+    },
+    {
+      "id": 31,
+      "guid": "5de14010-c1ed-4d41-89f2-16a4a27f03f7",
+      "title": "ANTIC Episode 116 - AI-Generated Nonsense",
+      "duration": "01:40:30",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/116ANTIC_2025_04_AI-Generated_Nonsense.mp3?dest-id=146000",
+      "seconds": 6030,
+      "estimated_usd": "0.45225"
+    },
+    {
+      "id": 32,
+      "guid": "da6b9a95-f95e-4d9e-8cfb-07509d7b2c4f",
+      "title": "ANTIC Interview 456 - Stanley R. Trost, Electronic Arts Financial Cookbook",
+      "duration": "28:37",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_456_Stanley_R._Trost_Electronic_Arts_Financial_Cookbook.mp3?dest-id=146000",
+      "seconds": 1717,
+      "estimated_usd": "0.1287750000000000000000000000"
+    },
+    {
+      "id": 33,
+      "guid": "d4679f14-236d-4295-a330-93826a65fdd2",
+      "title": "ANTIC Interview 455 - Bill and David Lappen, Buy-Phone",
+      "duration": "48:17",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_455_Bill_and_David_Lappen_Buy-Phone.mp3?dest-id=146000",
+      "seconds": 2897,
+      "estimated_usd": "0.2172750000000000000000000000"
+    },
+    {
+      "id": 34,
+      "guid": "0d3e442e-1c08-4367-8156-d7e693e8065e",
+      "title": "ANTIC Episode 115 - Exhausting Games for your Atari",
+      "duration": "01:28:05",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/115ANTIC_2025_03_Exhausting_Games_for_your_Atari.mp3?dest-id=146000",
+      "seconds": 5285,
+      "estimated_usd": "0.3963750000000000000000000000"
+    },
+    {
+      "id": 35,
+      "guid": "e3904ca1-1fa0-4934-92c6-225f366b7741",
+      "title": "ANTIC Interview 454 - Steve Kranish, Parker Brothers Frogger",
+      "duration": "01:26:36",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_454_Steve_Kranish_Parker_Brothers_Frogger.mp3?dest-id=146000",
+      "seconds": 5196,
+      "estimated_usd": "0.38970"
+    },
+    {
+      "id": 36,
+      "guid": "264f8fd1-a40b-4687-8439-cf2b51d3686c",
+      "title": "ANTIC Interview 453 - Giann Velasquez, Atariteca",
+      "duration": "31:13",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_453_-_Giann_Velasquez_Atariteca.mp3?dest-id=146000",
+      "seconds": 1873,
+      "estimated_usd": "0.1404750000000000000000000000"
+    },
+    {
+      "id": 37,
+      "guid": "de45146b-c1dc-4eab-823f-4459b258fc87",
+      "title": "ANTIC Episode 114 - Andy Diller Returns!",
+      "duration": "01:37:10",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/114ANTIC_2025_01_Andy_Diller_Returns.mp3?dest-id=146000",
+      "seconds": 5830,
+      "estimated_usd": "0.4372500000000000000000000000"
+    },
+    {
+      "id": 38,
+      "guid": "162c4796-086d-42ef-a3e6-76fd5869de61",
+      "title": "ANTIC Interview 452 - Dean Garraghty, DGS Software",
+      "duration": "32:27",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC__Interview_452_-_Dean_Garraghty_DGS_Software.mp3?dest-id=146000",
+      "seconds": 1947,
+      "estimated_usd": "0.146025"
+    },
+    {
+      "id": 39,
+      "guid": "2ec42d58-f271-4046-8888-d066901e34d5",
+      "title": "ANTIC Episode 113 - Feeling Fancy!",
+      "duration": "01:05:08",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/113ANTIC_2024_12_-Feeling_Fancy.mp3?dest-id=146000",
+      "seconds": 3908,
+      "estimated_usd": "0.2931000000000000000000000000"
+    },
+    {
+      "id": 40,
+      "guid": "6ae63a16-1363-408e-99e9-c2ea968a2ea5",
+      "title": "ANTIC Interview 451 - Daniel Serpell, FastBasic",
+      "duration": "39:00",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_451_-_Daniel_Serpell_FastBasic.mp3?dest-id=146000",
+      "seconds": 2340,
+      "estimated_usd": "0.1755"
+    },
+    {
+      "id": 41,
+      "guid": "52270ec3-b84b-4665-8ba0-6a3a261e72df",
+      "title": "ANTIC Interview 450 - Robert Leyland: AtariArtist, KoalaPainter, MicroIllustrator",
+      "duration": "01:04:28",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_450_Robert_Leyland_AtariArtist_KoalaPainter_MicroIllustrator.mp3?dest-id=146000",
+      "seconds": 3868,
+      "estimated_usd": "0.2901000000000000000000000000"
+    },
+    {
+      "id": 42,
+      "guid": "1c8d0dca-8775-486d-8698-652dae0c49d9",
+      "title": "ANTIC Interview 449 - Tim Boehlert, Atari's WCI Labs Division",
+      "duration": "54:39",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_449_Tim_Boehlert_Atari_WCI_Labs_Division.mp3?dest-id=146000",
+      "seconds": 3279,
+      "estimated_usd": "0.245925"
+    },
+    {
+      "id": 43,
+      "guid": "375b9862-80ec-4c54-81d5-f41b0d79eb12",
+      "title": "ANTIC Interview 448 - Frank Foster, Hybrid Arts",
+      "duration": "58:14",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_448_Frank_Foster_Hybrid_Arts.mp3?dest-id=146000",
+      "seconds": 3494,
+      "estimated_usd": "0.2620500000000000000000000000"
+    },
+    {
+      "id": 44,
+      "guid": "5742138c-ae7b-4800-8fad-f91589e77f3d",
+      "title": "ANTIC Interview 447 - Robert Moore and Paul Rother, Hybrid Arts MIDIMate",
+      "duration": "01:00:59",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_447_Robert_Moore_and_Paul_Rother_Hybrid_Arts_MIDIMate.mp3?dest-id=146000",
+      "seconds": 3659,
+      "estimated_usd": "0.2744250000000000000000000000"
+    },
+    {
+      "id": 45,
+      "guid": "0cd8ca73-342a-4be6-9dcc-3d2eb146fbe6",
+      "title": "ANTIC Interview 446 - Mary Eisenhart, MicroTimes magazine",
+      "duration": "01:20:29",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_446_Mary_Eisenhart_MicroTimes_magazine.mp3?dest-id=146000",
+      "seconds": 4829,
+      "estimated_usd": "0.3621750000000000000000000000"
+    },
+    {
+      "id": 46,
+      "guid": "3e168954-e769-4269-b3c3-8b9f6c68fcde",
+      "title": "ANTIC Episode 112 - Keeping Warm with Sweaters and Hot Sauce",
+      "duration": "01:14:48",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/112ANTIC_2024_11_Keeping_Warm_with_Sweaters_and_Hot_Sauce.mp3?dest-id=146000",
+      "seconds": 4488,
+      "estimated_usd": "0.33660"
+    },
+    {
+      "id": 47,
+      "guid": "1bada43c-d704-4f62-8d91-a0e37dd47b0b",
+      "title": "ANTIC Interview 445 - Vince Cate, The Critical Connection",
+      "duration": "31:04",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_445_Vince_Cate_The_Critical_Connection.mp3?dest-id=146000",
+      "seconds": 1864,
+      "estimated_usd": "0.1398000000000000000000000000"
+    },
+    {
+      "id": 48,
+      "guid": "e63d7a50-7537-4eba-9ed4-f7bd426de2e8",
+      "title": "ANTIC Interview 444 - Nick Kennedy, SIO2PC and ATR",
+      "duration": "54:04",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_444_Nick_Kennedy_SIO2PC_and_ATR.mp3?dest-id=146000",
+      "seconds": 3244,
+      "estimated_usd": "0.2433000000000000000000000000"
+    },
+    {
+      "id": 49,
+      "guid": "5ef50c2f-1bee-4866-a65c-51c70b18b59f",
+      "title": "ANTIC Interview 443 - Rick Reaser, Current Notes Magazine",
+      "duration": "50:50",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_443_Rick_Reaser_Current_Notes_Magazine.mp3?dest-id=146000",
+      "seconds": 3050,
+      "estimated_usd": "0.2287500000000000000000000000"
+    },
+    {
+      "id": 50,
+      "guid": "a0a72cbb-d840-4040-b31e-4f409a0dfe40",
+      "title": "ANTIC Interview 442 - Bob Stein, Atari Research",
+      "duration": "56:48",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/ANTIC_Interview_442_Bob_Stein_Atari_Research.mp3?dest-id=146000",
+      "seconds": 3408,
+      "estimated_usd": "0.25560"
+    },
+    {
+      "id": 51,
+      "guid": "0658b50b-3e43-4990-8c5f-f3813f82bbca",
+      "title": "ANTIC Episode 111 - Is Kay Really Funny, or is it Just a Courtesy Snicker?",
+      "duration": "56:30",
+      "audio": "https://traffic.libsyn.com/secure/ataripodcast/111ANTIC_2024_10_Is_Kay_Really_Funny_or_is_it_Just_a_Courtesy_Snicker.mp3?dest-id=146000",
+      "seconds": 3390,
+      "estimated_usd": "0.25425"
+    }
+  ]
+}
