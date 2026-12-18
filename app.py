@@ -212,6 +212,15 @@ def _parse_whisper_cpp_segments(payload):
     return segments
 
 
+def _run_tool(cmd, **kwargs):
+    """Run an external binary via posix_spawn (avoids macOS multi-threaded fork() SIGSEGV)."""
+    exe = shutil.which(cmd[0])
+    if exe:
+        kwargs.setdefault('executable', exe)
+    kwargs.setdefault('close_fds', False)
+    return subprocess.run(cmd, **kwargs)
+
+
 def _run_transcriber(wav, model, work, env):
     backend = model_backend(model)
     result = work / 'chunk.json'
@@ -250,7 +259,7 @@ def _run_transcriber(wav, model, work, env):
             'False',
         ]
     with log.open('w') as output:
-        proc = subprocess.run(cmd, stdout=output, stderr=output, env=env)
+        proc = _run_tool(cmd, stdout=output, stderr=output, env=env)
     if proc.returncode:
         raise RuntimeError(f'{backend} failed; see data/work/whisper.log. Completed chunks are preserved.')
     payload = json.loads(result.read_text())
@@ -285,7 +294,7 @@ def transcribe(eid, model, fingerprint=None, checkpoint=lambda: None):
         fetch(ep['audio'], partial)
         partial.replace(audio)
     checkpoint()
-    probe = subprocess.run(
+    probe = _run_tool(
         ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', str(audio)],
         capture_output=True,
         text=True,
@@ -320,7 +329,7 @@ def transcribe(eid, model, fingerprint=None, checkpoint=lambda: None):
             f'(chunk {completed_count + 1}/{total_chunks}{speed_note})'
         )
         wav = work / 'chunk.wav'
-        subprocess.run(
+        _run_tool(
             ['ffmpeg', '-nostdin', '-v', 'error', '-y', '-ss', str(start), '-i', str(audio), '-t', str(CHUNK), '-ar', '16000', '-ac', '1', str(wav)],
             capture_output=True,
             check=True,
