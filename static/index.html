@@ -32,6 +32,9 @@
           <span class="status-dot" id="status-dot"></span>
           <span id="state">Ready</span>
         </button>
+        <button id="open-favs-top" class="secondary fav-pill" type="button" title="Your hearted clips &amp; episodes (saved in browser cookie)">
+          ♥ <span id="fav-count-top">0</span>
+        </button>
         <button id="open-queue-top" class="secondary queue-pill" type="button">
           Queue <span id="queue-count-top">0</span>
         </button>
@@ -57,6 +60,18 @@
   </header>
 
   <main>
+    <section id="shared-clip-banner" class="shared-clip-banner" hidden aria-label="Shared clip">
+      <div class="shared-clip-avatar" id="shared-avatar"></div>
+      <div class="shared-clip-body">
+        <span class="eyebrow" id="shared-badge">SHARED SPOKEN CLIP</span>
+        <h2 id="shared-title"></h2>
+        <p id="shared-quote" class="shared-quote"></p>
+        <p id="shared-context" class="shared-context" hidden></p>
+      </div>
+      <div class="shared-clip-actions" id="shared-actions"></div>
+      <button id="shared-close" class="secondary icon-btn" type="button" aria-label="Dismiss shared clip">✕</button>
+    </section>
+
     <section id="indexer-panel" class="indexer-panel" hidden>
       <div class="indexer-head">
         <div>
@@ -193,6 +208,22 @@
     </footer>
   </main>
 
+  <aside id="favs-drawer" class="queue-drawer favs-drawer" hidden aria-label="Hearted favorites">
+    <div class="queue-drawer-head">
+      <div>
+        <span class="eyebrow">YOUR FAVORITES (COOKIE)</span>
+        <strong id="favs-drawer-title">Hearted (0)</strong>
+      </div>
+      <div class="queue-drawer-controls">
+        <button id="favs-play-all" class="primary-sm" type="button">▶ Play all</button>
+        <button id="favs-clear" class="secondary" type="button">Clear</button>
+        <button id="favs-close" class="secondary" type="button" aria-label="Close favorites">✕</button>
+      </div>
+    </div>
+    <ul id="favs-list" class="queue-list"></ul>
+    <div class="favs-foot">Stored strictly in your browser cookie · never persisted on the server.</div>
+  </aside>
+
   <aside id="queue-drawer" class="queue-drawer" hidden aria-label="Audio playback queue">
     <div class="queue-drawer-head">
       <div>
@@ -237,10 +268,13 @@
       <audio controls preload="none"></audio>
     </div>
     <div class="player-right">
+      <button id="player-fav" class="secondary icon-btn heart-btn" type="button" title="Heart this clip (saved in browser cookie)" aria-label="Toggle favorite">♡</button>
+      <button id="player-share" class="secondary icon-btn" type="button" title="Copy unique shareable URL for this clip" hidden>🔗 Share</button>
       <button id="toggle-queue" class="secondary queue-pill" type="button">Up Next <span id="queue-count">0</span></button>
       <button id="close" class="secondary icon-btn" type="button" aria-label="Close player">✕</button>
     </div>
   </aside>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <dialog id="transcript-modal" class="transcript-modal">
     <div class="modal-head">

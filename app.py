@@ -1262,6 +1262,7 @@ def graph_search(q, mode='all'):
                 primary_approx = mentions[0]['approx']
                 primary_kind = 'transcript'
                 primary_text = mentions[0]['text']
+                primary_seg_id = mentions[0]['seg_id']
             else:
                 # Prefer title mention if description doesn't contain query, otherwise centered description blurb
                 desc_blurb = extract_blurb(ep['description'], tokens, max_len=88)
@@ -1272,11 +1273,13 @@ def graph_search(q, mode='all'):
                 primary_approx = False
                 primary_kind = 'metadata'
                 primary_text = ep['description'][:600]
+                primary_seg_id = None
 
             nodes.append({
                 'id': ep_node_id,
                 'type': 'episode',
                 'episode_id': eid,
+                'seg_id': primary_seg_id,
                 'guid': ep['guid'],
                 'title': ep['title'],
                 'label': ep['label'],
@@ -1317,6 +1320,7 @@ def graph_search(q, mode='all'):
                         'type': 'mention',
                         'parent_id': ep_node_id,
                         'episode_id': eid,
+                        'seg_id': m['seg_id'],
                         'guid': ep['guid'],
                         'title': ep['title'],
                         'label': ep['label'],
@@ -1383,6 +1387,183 @@ def graph_search(q, mode='all'):
         }
 
 
+def _fmt_timestamp(sec):
+    n = max(0, int(float(sec or 0)))
+    h, rem = divmod(n, 3600)
+    m, s = divmod(rem, 60)
+    return f'{h}:{m:02d}:{s:02d}' if h else f'{m}:{s:02d}'
+
+
+def clip_detail(seg_id):
+    """Fetch a single spoken clip by its stable segment ID for unique shareable URLs."""
+    seg_id = int(seg_id)
+    feed_idx = _feed_visual_index()
+    audio_dir = DATA / 'audio'
+    with connect() as c:
+        row = c.execute(
+            '''SELECT s.id AS seg_id, s.episode_id, s.model AS source_model, s.start, s.end, s.text,
+                      e.guid, e.title, e.description, e.link, e.audio, e.duration, e.published
+               FROM segments s
+               JOIN episodes e ON e.id=s.episode_id
+               WHERE s.id=?''',
+            (seg_id,),
+        ).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        eid = d['episode_id']
+        idx_map = _episode_index_map(c)
+        q_map = _queue_state_map(c)
+        etype, subj, short = classify_episode(d['title'], d['description'])
+        idx_state, _ = idx_map.get(eid, ('none', ''))
+        # Grab neighboring segments for context around the shared clip
+        neighbors = c.execute(
+            '''SELECT id AS seg_id, start, end, text
+               FROM segments
+               WHERE episode_id=? AND start>=? AND start<=?
+               ORDER BY start, id
+               LIMIT 7''',
+            (eid, max(0.0, float(d['start']) - 45.0), float(d['start']) + 45.0),
+        ).fetchall()
+        before = [dict(r) for r in neighbors if r['seg_id'] != seg_id and r['start'] < d['start']][-2:]
+        after = [dict(r) for r in neighbors if r['seg_id'] != seg_id and r['start'] > d['start']][:2]
+        return {
+            'id': f'hit-{seg_id}',
+            'type': 'mention',
+            'seg_id': seg_id,
+            'episode_id': eid,
+            'guid': d['guid'],
+            'title': d['title'],
+            'label': short,
+            'subject_name': subj,
+            'entity_type': etype,
+            'published': d['published'],
+            'duration': d['duration'],
+            'audio': d['audio'],
+            'local_audio': (audio_dir / f'{eid}.audio').is_file(),
+            'link': d['link'],
+            'indexed': idx_state,
+            'queue_state': q_map.get(eid),
+            'start': float(d['start']),
+            'end': float(d['end']) if d['end'] is not None else None,
+            'approx': (d['source_model'] or '').startswith('openai:'),
+            'kind': 'transcript',
+            'spoken_count': 1,
+            'mention_count': 1,
+            'text': d['text'],
+            'blurb': extract_blurb(d['text'], [], max_len=140),
+            'full_text': d['text'],
+            'context_before': before,
+            'context_after': after,
+            'image': _episode_image_descriptor(c, feed_idx, eid, d['guid'], etype, subj),
+        }
+
+
+def hydrate_favorites(clip_ids, episode_ids):
+    """Read-only batch lookup for favorites stored strictly in the user's browser cookie."""
+    feed_idx = _feed_visual_index()
+    audio_dir = DATA / 'audio'
+    cids = sorted({int(x) for x in clip_ids if str(x).isdigit()})[:200]
+    eids = sorted({int(x) for x in episode_ids if str(x).isdigit()})[:200]
+    clips_out = {}
+    eps_out = {}
+    with connect() as c:
+        idx_map = _episode_index_map(c)
+        if cids:
+            ph = ','.join('?' for _ in cids)
+            rows = c.execute(
+                f'''SELECT s.id AS seg_id, s.episode_id, s.model AS source_model, s.start, s.end, s.text,
+                           e.guid, e.title, e.description, e.link, e.audio, e.duration, e.published
+                    FROM segments s
+                    JOIN episodes e ON e.id=s.episode_id
+                    WHERE s.id IN ({ph})''',
+                cids,
+            ).fetchall()
+            for r in rows:
+                d = dict(r)
+                sid = d['seg_id']
+                eid = d['episode_id']
+                etype, subj, short = classify_episode(d['title'], d['description'])
+                idx_state, _ = idx_map.get(eid, ('none', ''))
+                clips_out[str(sid)] = {
+                    'fav_key': f'c{sid}',
+                    'id': f'hit-{sid}',
+                    'type': 'mention',
+                    'seg_id': sid,
+                    'episode_id': eid,
+                    'guid': d['guid'],
+                    'title': d['title'],
+                    'label': short,
+                    'subject_name': subj,
+                    'entity_type': 'clip',
+                    'published': d['published'],
+                    'duration': d['duration'],
+                    'audio': d['audio'],
+                    'local_audio': (audio_dir / f'{eid}.audio').is_file(),
+                    'link': d['link'],
+                    'indexed': idx_state,
+                    'start': float(d['start']),
+                    'end': float(d['end']) if d['end'] is not None else None,
+                    'approx': (d['source_model'] or '').startswith('openai:'),
+                    'kind': 'transcript',
+                    'blurb': extract_blurb(d['text'], [], max_len=115),
+                    'full_text': d['text'],
+                    'image': _episode_image_descriptor(c, feed_idx, eid, d['guid'], etype, subj),
+                }
+        if eids:
+            ph = ','.join('?' for _ in eids)
+            rows = c.execute(f'SELECT * FROM episodes WHERE id IN ({ph})', eids).fetchall()
+            for r in rows:
+                d = dict(r)
+                eid = d['id']
+                etype, subj, short = classify_episode(d['title'], d['description'])
+                idx_state, _ = idx_map.get(eid, ('none', ''))
+                eps_out[str(eid)] = {
+                    'fav_key': f'e{eid}',
+                    'id': f'ep-{eid}',
+                    'type': 'episode',
+                    'seg_id': None,
+                    'episode_id': eid,
+                    'guid': d['guid'],
+                    'title': d['title'],
+                    'label': short,
+                    'subject_name': subj,
+                    'entity_type': etype,
+                    'published': d['published'],
+                    'duration': d['duration'],
+                    'audio': d['audio'],
+                    'local_audio': (audio_dir / f'{eid}.audio').is_file(),
+                    'link': d['link'],
+                    'indexed': idx_state,
+                    'start': None,
+                    'approx': False,
+                    'kind': 'metadata',
+                    'blurb': extract_blurb(d['description'], [], max_len=115),
+                    'full_text': (d['description'] or '')[:600],
+                    'image': _episode_image_descriptor(c, feed_idx, eid, d['guid'], etype, subj),
+                }
+    return {'clips': clips_out, 'episodes': eps_out}
+
+
+def _render_clip_page(seg_id):
+    page = (ROOT / 'static' / 'index.html').read_text(encoding='utf-8')
+    clip = clip_detail(seg_id)
+    if not clip:
+        return page.encode('utf-8')
+    ts = ('~' if clip['approx'] else '') + _fmt_timestamp(clip['start'])
+    og_title = html.escape(f'{clip["title"]} ({ts}) — ANTIC Clip', quote=True)
+    og_desc = html.escape(f'“{clip["blurb"]}”', quote=True)
+    meta_tags = (
+        f'<title>{og_title}</title>'
+        f'<meta name="description" content="{og_desc}">'
+        f'<meta property="og:title" content="{og_title}">'
+        f'<meta property="og:description" content="{og_desc}">'
+        f'<meta property="og:type" content="music.song">'
+    )
+    page = re.sub(r'<title>.*?</title>', lambda _: meta_tags, page, count=1, flags=re.S)
+    return page.encode('utf-8')
+
+
 def episode_detail(eid):
     eid = int(eid)
     with connect() as c:
@@ -1447,6 +1628,8 @@ class Handler(BaseHTTPRequestHandler):
             name = files[u.path]
             mime = {'html': 'text/html; charset=utf-8', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]
             return self.reply((ROOT / 'static' / name).read_bytes(), mime=mime, head_only=True)
+        if re.fullmatch(r'/clip/[0-9]+', u.path):
+            return self.reply(_render_clip_page(int(u.path.split('/')[-1])), mime='text/html; charset=utf-8', head_only=True)
         if u.path == '/api/status':
             return self.reply({'ok': True, 'read_only': READ_ONLY}, head_only=True)
         return self.reply({'error': 'Not found'}, 404, head_only=True)
@@ -1513,6 +1696,19 @@ class Handler(BaseHTTPRequestHandler):
             q = qs.get('q', [''])[0]
             mode = qs.get('mode', ['all'])[0]
             return self.reply(graph_search(q, mode=mode))
+        if u.path.startswith('/api/clip/'):
+            tail = u.path[len('/api/clip/'):]
+            if not tail.isdigit():
+                return self.reply({'error': 'Invalid clip id'}, 400)
+            clip = clip_detail(int(tail))
+            return self.reply(clip) if clip else self.reply({'error': 'Clip not found'}, 404)
+        if u.path == '/api/favorites/hydrate':
+            qs = urllib.parse.parse_qs(u.query)
+            c_raw = qs.get('clips', [''])[0]
+            e_raw = qs.get('episodes', [''])[0]
+            cids = [x.strip() for x in c_raw.split(',') if x.strip()]
+            eids = [x.strip() for x in e_raw.split(',') if x.strip()]
+            return self.reply(hydrate_favorites(cids, eids))
         if u.path == '/api/image/resolve':
             qs = urllib.parse.parse_qs(u.query)
             kind = qs.get('kind', ['topic'])[0]
@@ -1577,6 +1773,9 @@ class Handler(BaseHTTPRequestHandler):
                 'ffmpeg': bool(shutil.which('ffmpeg')),
                 'read_only': READ_ONLY,
             })
+        if re.fullmatch(r'/clip/[0-9]+', u.path):
+            seg_id = int(u.path.split('/')[-1])
+            return self.reply(_render_clip_page(seg_id), mime='text/html; charset=utf-8')
         files = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
         if u.path not in files:
             return self.reply({'error': 'Not found'}, 404)

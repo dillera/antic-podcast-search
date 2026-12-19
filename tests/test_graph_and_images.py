@@ -242,6 +242,64 @@ class GraphAndImageCacheTests(unittest.TestCase):
             self.assertEqual(code, 403)
             self.assertIn('read-only', json.loads(raw)['error'].lower())
 
+    def test_unique_clip_urls_og_preview_and_cookie_favorites_hydration(self):
+        with app.connect() as c:
+            for seg_id, start, text in [
+                (101, 240.0, 'First context line before the clip.'),
+                (102, 270.0, 'FujiNet turns any Atari 800XL into a WiFi workstation!'),
+                (103, 300.0, 'Next context line right after the clip.'),
+            ]:
+                c.execute(
+                    'INSERT INTO segments(id, episode_id, model, chunk, start, end, text) VALUES(?, 1, "m", 0, ?, ?, ?)',
+                    (seg_id, start, start + 30.0, text),
+                )
+                c.execute('INSERT INTO segment_fts(rowid, text) VALUES(?, ?)', (seg_id, text))
+            c.execute('INSERT INTO transcripts VALUES(1, "m", 1)')
+
+        # Graph search exposes stable seg_id on spoken nodes
+        g = app.graph_search('FujiNet')
+        ep1 = next(n for n in g['nodes'] if n['id'] == 'ep-1')
+        self.assertEqual(ep1['seg_id'], 102)
+
+        # Unique clip JSON API returns exact clip + surrounding context
+        code, _, raw = self._dispatch('GET', '/api/clip/102')
+        self.assertEqual(code, 200)
+        clip = json.loads(raw)
+        self.assertEqual(clip['seg_id'], 102)
+        self.assertAlmostEqual(clip['start'], 270.0)
+        self.assertIn('WiFi workstation', clip['text'])
+        self.assertEqual([x['seg_id'] for x in clip['context_before']], [101])
+        self.assertEqual([x['seg_id'] for x in clip['context_after']], [103])
+
+        # Missing clip returns 404
+        code, _, _ = self._dispatch('GET', '/api/clip/999999')
+        self.assertEqual(code, 404)
+
+        # Direct shareable URL /clip/102 serves HTML with dynamic OpenGraph metadata
+        code, _, raw = self._dispatch('GET', '/clip/102')
+        self.assertEqual(code, 200)
+        html_doc = raw.decode('utf-8')
+        self.assertIn('property="og:title"', html_doc)
+        self.assertIn('4:30', html_doc)
+        self.assertIn('WiFi workstation', html_doc)
+        self.assertIn('id="favs-drawer"', html_doc)
+        self.assertIn('id="shared-clip-banner"', html_doc)
+
+        code, _, raw = self._dispatch('HEAD', '/clip/102')
+        self.assertEqual(code, 200)
+        self.assertEqual(raw, b'')
+
+        # Read-only cookie favorites hydration works even in READ_ONLY mode and writes nothing
+        with patch.object(app, 'READ_ONLY', True):
+            code, _, raw = self._dispatch('GET', '/api/favorites/hydrate?clips=102,99999&episodes=2,bad')
+            self.assertEqual(code, 200)
+            hyd = json.loads(raw)
+            self.assertIn('102', hyd['clips'])
+            self.assertNotIn('99999', hyd['clips'])
+            self.assertEqual(hyd['clips']['102']['fav_key'], 'c102')
+            self.assertIn('2', hyd['episodes'])
+            self.assertEqual(hyd['episodes']['2']['fav_key'], 'e2')
+
 
 if __name__ == '__main__':
     unittest.main()

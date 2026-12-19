@@ -10,11 +10,18 @@ let expandAllNodes = false;
 let modalData = null;
 
 const QUEUE_STORAGE = 'antic_playback_queue_v1';
+const FAV_COOKIE = 'antic_favs_v1';
 let playQueue = [];
 let playIndex = -1;
 let playRate = 1;
 let clipSkim = false;
 let clipLimit = null;
+
+// Cookie-backed user favorites (never persisted on the server)
+let favOrder = []; // e.g. ['c829', 'e76'] newest-first
+let favKeys = new Set();
+const favCache = new Map(); // favKey -> hydrated clip/episode object
+let toastTimer = null;
 
 let selectedNodeId = null;
 let playingKey = null; // `${episode_id}:${start ?? 'full'}`
@@ -355,9 +362,12 @@ function makeQueueItem(r) {
   const eid = r.episode_id ?? r.id;
   const src = r.local_audio ? `/api/audio/${eid}` : r.audio;
   const img = getResolvedImage(r.image);
+  const segId = r.seg_id !== undefined && r.seg_id !== null ? Number(r.seg_id) : null;
   return {
     key: `${eid}:${r.start ?? 'full'}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
     id: eid,
+    episode_id: eid,
+    seg_id: segId,
     title: r.title,
     audio: r.audio,
     src,
@@ -365,6 +375,7 @@ function makeQueueItem(r) {
     approx: Boolean(r.approx),
     kind: r.kind || (r.start === null || r.start === undefined ? 'metadata' : 'transcript'),
     snippet: (r.blurb || r.text || '').slice(0, 140),
+    blurb: (r.blurb || r.text || '').slice(0, 140),
     entity_type: r.entity_type || 'episode',
     image_key: img?.cache_key || '',
     image_url: img?.status === 'ready' ? img.image_url : '',
@@ -388,6 +399,7 @@ function syncPlayerHeader(item) {
       ? imageRegistry.get(item.image_key)
       : null;
   renderAvatarInto($('#player-thumb'), imgInfo, item.entity_type || 'episode', item.title);
+  syncPlayerFavAndShare(item);
 }
 
 function highlightPlayingGraphNodes() {
@@ -437,6 +449,9 @@ function playQueueIndex(idx, autoplay = true) {
   renderPlaybackQueue();
 
   const targetStart = item.start ?? 0;
+  if (item.seg_id) {
+    setBrowserUrl(`/clip/${item.seg_id}`, $('#query').value.trim());
+  }
   const src = item.src || item.audio;
   const seekAndPlay = () => {
     try { audio.currentTime = targetStart; } catch (_) {}
@@ -603,7 +618,10 @@ $('#clip-skim').onchange = () => {
 function toggleQueueDrawer() {
   const drawer = $('#queue-drawer');
   drawer.hidden = !drawer.hidden;
-  if (!drawer.hidden) renderPlaybackQueue();
+  if (!drawer.hidden) {
+    $('#favs-drawer').hidden = true;
+    renderPlaybackQueue();
+  }
 }
 $('#toggle-queue').onclick = toggleQueueDrawer;
 $('#open-queue-top').onclick = toggleQueueDrawer;
@@ -1151,6 +1169,40 @@ function renderGraph(data) {
       inner.append(badgeG);
     }
 
+    // Hearted favorite badge on top-left of playable bubbles
+    if (n.type === 'episode' || n.type === 'mention') {
+      const fkey = favKeyFor(n);
+      if (fkey) {
+        const fx = -n.r * 0.66;
+        const fy = -n.r * 0.68;
+        const favG = svgEl('g', {
+          class: 'node-fav-badge' + (favKeys.has(fkey) ? ' is-fav' : ''),
+          'data-fav-badge': fkey,
+        });
+        favG.append(
+          svgEl('circle', {
+            cx: fx,
+            cy: fy,
+            r: 9.5,
+            fill: '#2b131c',
+            stroke: '#ff6b8b',
+            'stroke-width': 1.2,
+          })
+        );
+        const ft = svgEl('text', {
+          x: fx,
+          y: fy + 3.5,
+          'text-anchor': 'middle',
+          fill: '#ff6b8b',
+          'font-size': '11',
+          'font-weight': '700',
+        });
+        ft.textContent = '♥';
+        favG.append(ft);
+        inner.append(favG);
+      }
+    }
+
     // Compact Blurb Pill beneath each bubble (shows title + highlighted tiny blurb around mention!)
     const pillW = n.type === 'hub' ? 196 : n.type === 'mention' ? 176 : 188;
     const pillH = n.type === 'hub' ? 68 : 132;
@@ -1315,14 +1367,18 @@ function openNodeInspector(n) {
       b.type = 'button';
       b.title = m.blurb;
       b.onclick = () => {
-        playNow({
+        const clipPayload = {
           ...epNode,
+          seg_id: m.seg_id,
           start: m.start,
           approx: m.approx,
           kind: 'transcript',
           blurb: m.blurb,
           text: m.text,
-        });
+          full_text: m.text,
+        };
+        playNow(clipPayload);
+        openNodeInspector(clipPayload);
       };
       clipsBox.append(b);
     });
@@ -1342,6 +1398,11 @@ function openNodeInspector(n) {
   playBtn.disabled = !n.audio;
   playBtn.onclick = () => playNow(n);
   acts.append(playBtn);
+
+  acts.append(makeHeartButton(n, true));
+  if (n.seg_id) {
+    acts.append(makeShareButton(n.seg_id, '🔗 Share clip'));
+  }
 
   const nextBtn = node('button', '+ Next', 'secondary');
   nextBtn.type = 'button';
@@ -1628,6 +1689,11 @@ function renderListView(data) {
     playBtn.onclick = () => playNow(r);
     actions.append(playBtn);
 
+    actions.append(makeHeartButton(r, false));
+    if (r.seg_id) {
+      actions.append(makeShareButton(r.seg_id, '🔗 Share'));
+    }
+
     const nextBtn = node('button', '+ Play next', 'secondary');
     nextBtn.type = 'button';
     nextBtn.disabled = !r.audio;
@@ -1727,12 +1793,16 @@ async function search() {
 function runSearch(q) {
   $('#query').value = q || '';
   expandAllNodes = false;
+  $('#shared-clip-banner').hidden = true;
+  setBrowserUrl('/', (q || '').trim());
   search();
 }
 
 $('#search').onsubmit = e => {
   e.preventDefault();
   expandAllNodes = false;
+  $('#shared-clip-banner').hidden = true;
+  setBrowserUrl('/', ($('#query').value || '').trim());
   search();
 };
 $('#clear-query').onclick = () => runSearch('');
@@ -1974,6 +2044,8 @@ function renderModalSegments() {
     const row = node('div', '', 'seg-row');
     const payload = {
       id: ep.id,
+      episode_id: ep.id,
+      seg_id: s.id,
       title: ep.title,
       audio: ep.audio,
       local_audio: modalData.local_audio,
@@ -1981,10 +2053,13 @@ function renderModalSegments() {
       approx: s.approx,
       kind: 'transcript',
       text: s.text,
+      blurb: s.text.slice(0, 140),
     };
     const playBtn = node('button', (s.approx ? '~' : '') + fmtTime(s.start) + ' ▶', 'seg-time');
     playBtn.type = 'button';
     playBtn.onclick = () => playNow(payload);
+    const favBtn = makeHeartButton(payload, false, 'secondary seg-q heart-btn');
+    const shareBtn = makeShareButton(s.id, '🔗', 'secondary seg-q');
     const qBtn = node('button', '+ Queue', 'secondary seg-q');
     qBtn.type = 'button';
     qBtn.onclick = () => {
@@ -1992,7 +2067,7 @@ function renderModalSegments() {
       qBtn.textContent = 'Queued ✓';
       setTimeout(() => { qBtn.textContent = '+ Queue'; }, 1200);
     };
-    row.append(playBtn, qBtn, highlightNode('p', s.text, q));
+    row.append(playBtn, favBtn, shareBtn, qBtn, highlightNode('p', s.text, q));
     box.append(row);
   }
 }
@@ -2012,6 +2087,376 @@ async function openTranscript(eid) {
 $('#modal-filter').oninput = renderModalSegments;
 $('#modal-close').onclick = () => $('#transcript-modal').close();
 
+/* ==================== SHAREABLE CLIP URLS & COOKIE FAVORITES ==================== */
+
+function showToast(msg) {
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+function clipShareUrl(segId) {
+  return `${window.location.origin}/clip/${segId}`;
+}
+
+function setBrowserUrl(pathname, query) {
+  try {
+    const qs = query ? `?q=${encodeURIComponent(query)}` : '';
+    const next = pathname + qs;
+    if (window.location.pathname + window.location.search !== next) {
+      window.history.replaceState(null, '', next);
+    }
+  } catch (_) {}
+}
+
+async function copyClipUrl(segId, btn) {
+  const url = clipShareUrl(segId);
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    }
+  } catch (_) {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  }
+  if (btn) {
+    const prev = btn.textContent;
+    btn.textContent = ok ? 'Copied ✓' : 'Link ready';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  }
+  showToast(ok ? `Copied clip URL: ${url}` : url);
+}
+
+function makeShareButton(segId, label = '🔗 Share', cls = 'secondary') {
+  const btn = node('button', label, cls);
+  btn.type = 'button';
+  btn.title = `Copy unique shareable URL (${clipShareUrl(segId)})`;
+  btn.onclick = e => {
+    e.stopPropagation();
+    copyClipUrl(segId, btn);
+  };
+  return btn;
+}
+
+function favKeyFor(item) {
+  if (!item) return null;
+  if (item.fav_key) return item.fav_key;
+  if (item.seg_id !== undefined && item.seg_id !== null) return `c${item.seg_id}`;
+  const eid = item.episode_id ?? item.id;
+  if (eid !== undefined && eid !== null && /^\d+$/.test(String(eid))) return `e${eid}`;
+  return null;
+}
+
+function readFavCookie() {
+  favOrder = [];
+  favKeys = new Set();
+  const cookies = (document.cookie || '').split(';');
+  for (const part of cookies) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k !== FAV_COOKIE) continue;
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    for (const token of val.split(',')) {
+      const clean = token.trim();
+      if (/^[ce]\d+$/.test(clean) && !favKeys.has(clean)) {
+        favKeys.add(clean);
+        favOrder.push(clean);
+      }
+    }
+    break;
+  }
+}
+
+function writeFavCookie() {
+  // Keep compact ID list safely under the 4 KB per-cookie browser limit
+  let list = [...favOrder];
+  while (list.length && encodeURIComponent(list.join(',')).length > 3600) {
+    const dropped = list.pop();
+    favKeys.delete(dropped);
+  }
+  favOrder = list;
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${FAV_COOKIE}=${encodeURIComponent(favOrder.join(','))}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+}
+
+function syncHeartButton(btn, key, withLabel) {
+  const on = Boolean(key && favKeys.has(key));
+  btn.classList.toggle('is-fav', on);
+  btn.setAttribute('aria-pressed', String(on));
+  btn.textContent = withLabel ? (on ? '♥ Favorited' : '♡ Favorite') : (on ? '♥' : '♡');
+}
+
+function makeHeartButton(item, withLabel = false, cls = 'secondary heart-btn') {
+  const key = favKeyFor(item);
+  const btn = node('button', '', cls);
+  btn.type = 'button';
+  if (key) btn.dataset.favBtn = key;
+  btn.dataset.favLabel = withLabel ? '1' : '0';
+  btn.title = 'Heart favorite (stored locally in your browser cookie)';
+  syncHeartButton(btn, key, withLabel);
+  btn.onclick = e => {
+    e.stopPropagation();
+    toggleFavorite(item);
+  };
+  return btn;
+}
+
+function syncPlayerFavAndShare(item) {
+  const favBtn = $('#player-fav');
+  const shareBtn = $('#player-share');
+  if (!favBtn || !shareBtn) return;
+  const key = favKeyFor(item);
+  favBtn.dataset.favBtn = key || '';
+  favBtn.dataset.favLabel = '0';
+  syncHeartButton(favBtn, key, false);
+  if (item && item.seg_id) {
+    shareBtn.hidden = false;
+    shareBtn.onclick = () => copyClipUrl(item.seg_id, shareBtn);
+  } else {
+    shareBtn.hidden = true;
+  }
+}
+
+function syncFavoriteUi() {
+  const count = favOrder.length;
+  $('#fav-count-top').textContent = String(count);
+  $('#open-favs-top').classList.toggle('has-favs', count > 0);
+  $('#favs-drawer-title').textContent = `Hearted (${count})`;
+  $('#favs-play-all').disabled = count === 0;
+
+  document.querySelectorAll('[data-fav-btn]').forEach(btn => {
+    syncHeartButton(btn, btn.dataset.favBtn, btn.dataset.favLabel === '1');
+  });
+  document.querySelectorAll('[data-fav-badge]').forEach(badge => {
+    badge.classList.toggle('is-fav', favKeys.has(badge.dataset.favBadge));
+  });
+  if (!$('#favs-drawer').hidden) {
+    renderFavoritesDrawer();
+  }
+}
+
+function toggleFavorite(item) {
+  const key = favKeyFor(item);
+  if (!key) return;
+  if (favKeys.has(key)) {
+    favKeys.delete(key);
+    favOrder = favOrder.filter(k => k !== key);
+    showToast('Removed from cookie favorites');
+  } else {
+    favKeys.add(key);
+    favOrder.unshift(key);
+    favCache.set(key, {
+      ...item,
+      fav_key: key,
+      episode_id: item.episode_id ?? item.id,
+      blurb: item.blurb || item.snippet || item.text || '',
+    });
+    showToast('Saved to favorites ♥ (in your browser cookie)');
+  }
+  writeFavCookie();
+  syncFavoriteUi();
+}
+
+async function hydrateFavorites() {
+  const missingClips = [];
+  const missingEps = [];
+  for (const k of favOrder) {
+    if (favCache.has(k)) continue;
+    if (k.startsWith('c')) missingClips.push(k.slice(1));
+    else if (k.startsWith('e')) missingEps.push(k.slice(1));
+  }
+  if (!missingClips.length && !missingEps.length) return;
+  try {
+    const qs = new URLSearchParams();
+    if (missingClips.length) qs.set('clips', missingClips.join(','));
+    if (missingEps.length) qs.set('episodes', missingEps.join(','));
+    const data = await request(`/api/favorites/hydrate?${qs.toString()}`);
+    for (const [sid, obj] of Object.entries(data.clips || {})) {
+      favCache.set(`c${sid}`, obj);
+    }
+    for (const [eid, obj] of Object.entries(data.episodes || {})) {
+      favCache.set(`e${eid}`, obj);
+    }
+  } catch (_) {}
+}
+
+async function renderFavoritesDrawer() {
+  const list = $('#favs-list');
+  if (!favOrder.length) {
+    list.replaceChildren(
+      node('li', 'No favorites yet. Tap ♡ on any spoken clip or episode to save it in your browser cookie.', 'queue-empty')
+    );
+    return;
+  }
+  await hydrateFavorites();
+  list.replaceChildren();
+  let rendered = 0;
+  for (const key of favOrder) {
+    const item = favCache.get(key);
+    if (!item) continue;
+    rendered += 1;
+    const li = node('li', '', 'queue-item');
+    const main = node('div', '', 'qi-main');
+    main.onclick = () => {
+      playNow(item);
+      if (item.seg_id) openNodeInspector(item);
+    };
+    const metaLabel =
+      item.start !== null && item.start !== undefined
+        ? `♥ CLIP · ${(item.approx ? '~' : '') + fmtTime(item.start)}`
+        : '♥ EPISODE · FROM START';
+    main.append(node('span', metaLabel, 'qi-meta'), node('span', item.title, 'qi-title'));
+    if (item.blurb) main.append(node('span', item.blurb, 'qi-snip'));
+
+    const acts = node('div', '', 'qi-actions');
+    if (item.seg_id) {
+      acts.append(makeShareButton(item.seg_id, '🔗', 'secondary'));
+    }
+    const qBtn = node('button', '+Q', 'secondary');
+    qBtn.type = 'button';
+    qBtn.title = 'Add to audio queue';
+    qBtn.onclick = e => {
+      e.stopPropagation();
+      enqueue(item, false);
+      qBtn.textContent = '✓';
+      setTimeout(() => { qBtn.textContent = '+Q'; }, 1000);
+    };
+    const unfav = node('button', '♥', 'secondary heart-btn is-fav');
+    unfav.type = 'button';
+    unfav.title = 'Remove from favorites';
+    unfav.onclick = e => {
+      e.stopPropagation();
+      toggleFavorite(item);
+    };
+    acts.append(qBtn, unfav);
+    li.append(main, acts);
+    list.append(li);
+  }
+  if (!rendered) {
+    list.append(node('li', 'Saved favorite items could not be found in the current archive.', 'queue-empty'));
+  }
+}
+
+$('#open-favs-top').onclick = () => {
+  const drawer = $('#favs-drawer');
+  drawer.hidden = !drawer.hidden;
+  if (!drawer.hidden) {
+    $('#queue-drawer').hidden = true;
+    renderFavoritesDrawer();
+  }
+};
+$('#favs-close').onclick = () => { $('#favs-drawer').hidden = true; };
+$('#favs-clear').onclick = () => {
+  favOrder = [];
+  favKeys = new Set();
+  writeFavCookie();
+  syncFavoriteUi();
+  showToast('Cleared cookie favorites');
+};
+$('#favs-play-all').onclick = async () => {
+  await hydrateFavorites();
+  const items = favOrder.map(k => favCache.get(k)).filter(i => i && i.audio);
+  if (!items.length) return;
+  const startIdx = playQueue.length;
+  for (const it of items) enqueue(it, false);
+  playQueueIndex(startIdx, true);
+  $('#favs-drawer').hidden = true;
+};
+$('#player-fav').onclick = () => {
+  const cur = playQueue[playIndex];
+  if (cur) toggleFavorite(cur);
+};
+
+async function loadSharedClipFromUrl() {
+  const pathMatch = window.location.pathname.match(/^\/clip\/(\d+)$/);
+  const qs = new URLSearchParams(window.location.search);
+  const segIdStr = pathMatch ? pathMatch[1] : qs.get('clip');
+  const qParam = qs.get('q');
+  if (qParam) {
+    $('#query').value = qParam;
+  }
+  if (!segIdStr || !/^\d+$/.test(segIdStr)) return;
+
+  try {
+    const clip = await request(`/api/clip/${segIdStr}`);
+    const banner = $('#shared-clip-banner');
+    banner.hidden = false;
+    renderAvatarInto($('#shared-avatar'), clip.image, clip.entity_type || 'clip', clip.title);
+    if (clip.image?.resolve && $('#auto-images').checked) {
+      resolveSingleImage(clip.image).then(res => {
+        if (res?.status === 'ready') {
+          renderAvatarInto($('#shared-avatar'), res, clip.entity_type || 'clip', clip.title);
+        }
+      });
+    }
+    const ts = (clip.approx ? '~' : '') + fmtTime(clip.start);
+    $('#shared-badge').textContent = `SHARED SPOKEN CLIP #${clip.seg_id} · ${ts}`;
+    $('#shared-title').textContent = clip.title;
+    $('#shared-quote').textContent = `“${clip.text}”`;
+
+    const ctxParts = [
+      ...(clip.context_before || []).map(c => c.text),
+      ...(clip.context_after || []).map(c => c.text),
+    ];
+    const ctxEl = $('#shared-context');
+    if (ctxParts.length) {
+      ctxEl.hidden = false;
+      ctxEl.textContent = `Context: …${ctxParts.join(' · ').slice(0, 260)}…`;
+    } else {
+      ctxEl.hidden = true;
+    }
+
+    const acts = $('#shared-actions');
+    acts.replaceChildren();
+    const playBtn = node('button', `▶ Play at ${ts}`);
+    playBtn.type = 'button';
+    playBtn.disabled = !clip.audio;
+    playBtn.onclick = () => playNow(clip);
+    acts.append(
+      playBtn,
+      makeHeartButton(clip, true),
+      makeShareButton(clip.seg_id, '🔗 Copy link')
+    );
+    if (clip.indexed === 'complete' || clip.indexed === 'partial') {
+      const trBtn = node('button', 'Transcript', 'secondary');
+      trBtn.type = 'button';
+      trBtn.onclick = () => openTranscript(clip.episode_id);
+      acts.append(trBtn);
+    }
+
+    // Queue & attempt playback at the shared timestamp (browsers may require 1 click if autoplay is blocked)
+    if (clip.audio) {
+      playNow(clip);
+    }
+    selectedNodeId = clip.id;
+    const matchNode = document.querySelector(`.g-node[data-id="${clip.id}"]`);
+    if (matchNode) matchNode.classList.add('is-selected');
+    openNodeInspector(clip);
+  } catch (e) {
+    showToast(`Shared clip #${segIdStr} not found`);
+  }
+}
+
+$('#shared-close').onclick = () => {
+  $('#shared-clip-banner').hidden = true;
+  setBrowserUrl('/', ($('#query').value || '').trim());
+};
+
 /* ==================== INIT ==================== */
 
 let wasRunning = false;
@@ -2025,5 +2470,12 @@ window.addEventListener('resize', () => {
   if (viewMode === 'graph' && layoutNodes.length) fitGraph();
 });
 
+readFavCookie();
+syncFavoriteUi();
 loadSavedQueue();
-update().then(search);
+const initQs = new URLSearchParams(window.location.search);
+if (initQs.get('q')) $('#query').value = initQs.get('q');
+update().then(async () => {
+  await search();
+  await loadSharedClipFromUrl();
+});
