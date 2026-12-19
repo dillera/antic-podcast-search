@@ -26,6 +26,7 @@ DATA = ROOT / 'data'
 DB = DATA / 'archive.sqlite3'
 FEED = 'https://rss.libsyn.com/shows/45000/destinations/146000.xml'
 LOCK = threading.Lock()
+READ_ONLY = False
 STATUS = {
     'running': False,
     'message': 'Ready',
@@ -1429,14 +1430,26 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, body, status=200, mime='application/json'):
+    def reply(self, body, status=200, mime='application/json', head_only=False):
         raw = json.dumps(body).encode() if mime == 'application/json' else body
         self.send_response(status)
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(raw)))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.end_headers()
-        self.wfile.write(raw)
+        if not head_only:
+            self.wfile.write(raw)
+
+    def do_HEAD(self):
+        u = urllib.parse.urlparse(self.path)
+        files = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
+        if u.path in files:
+            name = files[u.path]
+            mime = {'html': 'text/html; charset=utf-8', 'js': 'text/javascript', 'css': 'text/css'}[name.split('.')[-1]]
+            return self.reply((ROOT / 'static' / name).read_bytes(), mime=mime, head_only=True)
+        if u.path == '/api/status':
+            return self.reply({'ok': True, 'read_only': READ_ONLY}, head_only=True)
+        return self.reply({'error': 'Not found'}, 404, head_only=True)
 
     def serve_audio(self, eid):
         path = DATA / 'audio' / f'{eid}.audio'
@@ -1562,6 +1575,7 @@ class Handler(BaseHTTPRequestHandler):
                 'whisper': bool(shutil.which('whisper')),
                 'whisper_cpp': bool(shutil.which('whisper-cli')),
                 'ffmpeg': bool(shutil.which('ffmpeg')),
+                'read_only': READ_ONLY,
             })
         files = {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}
         if u.path not in files:
@@ -1571,7 +1585,12 @@ class Handler(BaseHTTPRequestHandler):
         self.reply((ROOT / 'static' / name).read_bytes(), mime=mime)
 
     def do_POST(self):
-        if self.headers.get('Origin') != 'http://' + self.headers.get('Host', '') or self.headers.get('X-ANTIC-Local') != '1':
+        if READ_ONLY:
+            return self.reply({'error': 'Archive is running in public read-only mode'}, 403)
+        host = self.headers.get('Host', '')
+        origin = self.headers.get('Origin')
+        allowed_origins = {'http://' + host, 'https://' + host}
+        if origin not in allowed_origins or self.headers.get('X-ANTIC-Local') != '1':
             return self.reply({'error': 'Local browser requests only'}, 403)
         try:
             size = int(self.headers.get('Content-Length', '0'))
@@ -1612,10 +1631,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    global READ_ONLY
     p = argparse.ArgumentParser()
     p.add_argument('--import-feed', action='store_true')
     p.add_argument('--port', type=int, default=8765)
+    p.add_argument('--read-only', action='store_true', help='Disable mutating admin/indexing POST endpoints for public hosting')
     a = p.parse_args()
+    READ_ONLY = bool(a.read_only)
     connect().close()
     if a.import_feed:
         try:
@@ -1628,8 +1650,10 @@ def main():
         server = ThreadingHTTPServer(('127.0.0.1', a.port), Handler)
     except OSError as e:
         p.exit(1, f'Cannot start local server: {e}\n')
-    recover_batch()
-    print(f'ANTIC archive: http://127.0.0.1:{a.port}', flush=True)
+    if not READ_ONLY:
+        recover_batch()
+    mode_label = ' (read-only)' if READ_ONLY else ''
+    print(f'ANTIC archive{mode_label}: http://127.0.0.1:{a.port}', flush=True)
     server.serve_forever()
 
 

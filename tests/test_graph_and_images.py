@@ -227,6 +227,21 @@ class GraphAndImageCacheTests(unittest.TestCase):
         self.assertIn('id="reference-data"', page)
         self.assertIn('id="queue-drawer"', page)
 
+        # HEAD health check returns 200 with empty body
+        code, _, raw = self._dispatch('HEAD', '/')
+        self.assertEqual(code, 200)
+        self.assertEqual(raw, b'')
+
+        # Public read-only mode blocks mutating POSTs while keeping graph/status alive
+        with patch.object(app, 'READ_ONLY', True):
+            code, _, raw = self._dispatch('GET', '/api/status')
+            self.assertEqual(code, 200)
+            self.assertTrue(json.loads(raw)['read_only'])
+
+            code, _, raw = self._dispatch('POST', '/api/batch/reset', {})
+            self.assertEqual(code, 403)
+            self.assertIn('read-only', json.loads(raw)['error'].lower())
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1377,24 +1377,26 @@ function openNodeInspector(n) {
     acts.append(pivBtn);
   }
 
-  const idxBtn = node('button', n.queue_state === 'pending' ? 'Prioritize index ↑' : '+ Index', 'secondary index-button');
-  idxBtn.type = 'button';
-  idxBtn.disabled = !n.audio || !selectedModelReady();
-  idxBtn.onclick = async () => {
-    try {
-      await request('/api/queue/add', {
-        id: n.episode_id,
-        model: $('#model').value,
-        front: true,
-        start: !status.running,
-      });
-      await update();
-    } catch (e) {
-      $('#error').textContent = e.message;
-      $('#indexer-panel').hidden = false;
-    }
-  };
-  acts.append(idxBtn);
+  if (!status.read_only) {
+    const idxBtn = node('button', n.queue_state === 'pending' ? 'Prioritize index ↑' : '+ Index', 'secondary index-button');
+    idxBtn.type = 'button';
+    idxBtn.disabled = !n.audio || !selectedModelReady();
+    idxBtn.onclick = async () => {
+      try {
+        await request('/api/queue/add', {
+          id: n.episode_id,
+          model: $('#model').value,
+          front: true,
+          start: !status.running,
+        });
+        await update();
+      } catch (e) {
+        $('#error').textContent = e.message;
+        $('#indexer-panel').hidden = false;
+      }
+    };
+    acts.append(idxBtn);
+  }
 
   if (n.link && /^https?:\/\//.test(n.link)) {
     const a = node('a', 'Page ↗');
@@ -1653,24 +1655,26 @@ function renderListView(data) {
       actions.append(trBtn);
     }
 
-    const idxBtn = node('button', r.queue_state === 'pending' ? 'Prioritize index ↑' : '+ Index queue', 'secondary index-button');
-    idxBtn.type = 'button';
-    idxBtn.disabled = !r.audio || !selectedModelReady();
-    idxBtn.onclick = async () => {
-      try {
-        await request('/api/queue/add', {
-          id: r.episode_id,
-          model: $('#model').value,
-          front: true,
-          start: !status.running,
-        });
-        await update();
-        await search();
-      } catch (e) {
-        $('#error').textContent = e.message;
-      }
-    };
-    actions.append(idxBtn);
+    if (!status.read_only) {
+      const idxBtn = node('button', r.queue_state === 'pending' ? 'Prioritize index ↑' : '+ Index queue', 'secondary index-button');
+      idxBtn.type = 'button';
+      idxBtn.disabled = !r.audio || !selectedModelReady();
+      idxBtn.onclick = async () => {
+        try {
+          await request('/api/queue/add', {
+            id: r.episode_id,
+            model: $('#model').value,
+            front: true,
+            start: !status.running,
+          });
+          await update();
+          await search();
+        } catch (e) {
+          $('#error').textContent = e.message;
+        }
+      };
+      actions.append(idxBtn);
+    }
 
     if (r.link && /^https?:\/\//.test(r.link)) {
       const link = node('a', 'Episode page ↗');
@@ -1782,6 +1786,12 @@ async function update() {
 
     cachedImagesCount = Math.max(cachedImagesCount, status.cached_images || 0);
     $('#cache-pill').textContent = `${cachedImagesCount.toLocaleString()} images cached`;
+
+    $('#toggle-indexer').hidden = Boolean(status.read_only);
+    if (status.read_only) {
+      $('#indexer-panel').hidden = true;
+      return;
+    }
 
     $('#state').textContent = status.running ? 'Indexing…' : status.error ? 'Error' : 'Tools';
     const dot = $('#status-dot');
