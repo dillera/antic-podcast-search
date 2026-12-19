@@ -17,6 +17,16 @@ python3 -m unittest discover -s tests -v
 
 Use `--port 8766` if needed. The server listens only on loopback. Stop with Ctrl-C.
 
+## Visual Node-and-Edge Search Graph & Public Hosting
+
+- **Interactive node-and-edge graph (`/api/graph`)**: Searching a topic, person, hardware, or game (e.g., **FujiNet**, **POKEY**, **Star Raiders**, **Joe Decuir**) maps the query as a central hub connected by curved edges to every matching episode. Multi-mention episodes fan out clickable timestamped satellite clip nodes, each displaying a centered blurb right around the matched mention.
+- **Click-to-play & hover zoom**: Hovering any node pops and expands it (zoom-compensated) so images and blurbs are easy to read; clicking any episode or spoken clip bubble immediately starts playback at that timestamp and opens the floating inspector card. Switch between **Graph** and **List** views anytime.
+- **Automatic image loading & local caching (`image_cache.py`)**: Every visual bubble shows a semantic vector icon immediately and automatically resolves and caches images of people, Atari hardware/games, publisher episode artwork, and linked show-note pages into `data/images/` (indexed in SQLite `image_cache` and served via `/api/image/<key>`). All fetched images are SSRF-checked, magic-byte-validated, and size-capped.
+- **Public read-only deployment (`--read-only`)**: Run `python3 app.py --port 8765 --read-only` to disable mutating admin/indexing `POST` endpoints and hide local Whisper controls when hosting behind a reverse proxy. Ready-to-use templates live in [`deploy/antic.service`](deploy/antic.service) and [`deploy/Caddyfile.example`](deploy/Caddyfile.example). Audio streams directly from Libsyn HTTPS when `data/audio/` is omitted on the server.
+- **Re-creating the archive from scratch**:
+  1. `python3 app.py --import-feed` to pull the official RSS feed into `data/archive.sqlite3` and `data/feed.xml`.
+  2. Place a local `whisper.cpp` GGML `.bin` model (e.g., `ggml-large-v3-turbo-q5_0.bin`) in `data/models/` and run **Index all** from the **Tools** panel (or `app.run_batch(...)`). All subprocess calls (`ffprobe`, `ffmpeg`, `whisper-cli`) use `posix_spawn` to avoid multi-threaded `fork()` crashes on macOS.
+
 ## Recent updates (Metal GPU transcription, audio playback queue & merged pilot index)
 
 - **Apple Silicon GPU transcription (`whisper.cpp`)**: `app.py` now discovers `.bin` GGML models in `data/models/` (preferring them over legacy CPU `.pt` models) and runs `whisper-cli` on Apple Metal GPU. With `data/models/ggml-large-v3-turbo-q5_0.bin` on an M3 Pro, local transcription runs at ~15–20× realtime ($0 API cost). Tail-chunk timestamp overshoot (which previously stalled Episode 1) is now clamped safely.

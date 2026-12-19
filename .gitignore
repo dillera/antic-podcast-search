@@ -1,6 +1,21 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Generated archive data, audio, models, and caches
 data/*
 !data/.gitkeep
+*.sqlite3
+*.sqlite3-*
+*.audio
+*.mp3
+*.wav
+*.bin
+*.pt
 
+# Secrets & local environment overrides
+.env
+.env.*
+*api_key*
+*.pem
+*.key

@@ -1,0 +1,15 @@
+# Example Caddyfile site block for hosting ANTIC behind automatic HTTPS.
+# Copy into /etc/caddy/Caddyfile, update the hostname if needed, then run:
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+
+antic.example.org {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "SAMEORIGIN"
+	}
+
+	reverse_proxy 127.0.0.1:8765
+}

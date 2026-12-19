@@ -1,0 +1,17 @@
+[Unit]
+Description=ANTIC Atari 8-bit Podcast Visual Search Archive
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/apps/antic-podcast-search
+ExecStart=/usr/bin/python3 /root/apps/antic-podcast-search/app.py --port 8765 --read-only
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=antic
+
+[Install]
+WantedBy=multi-user.target
